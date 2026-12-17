@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+	<meta name="theme-color" content="#0b1120" id="metaThemeColor">
+	<meta name="apple-mobile-web-app-capable" content="yes">
+	<title>FT-100 | Industrial Flow Transmitter HMI (Demo)</title>
+	<link rel="stylesheet" href="app.css?v=6">
+</head>
+<body>
+	<!-- Inline SVG Icon Sprite (Zero external requests, minimal footprint) -->
+	<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+		<symbol id="i-pulse" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+		<symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></symbol>
+		<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
+		<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+		<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></symbol>
+		<symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
+		<symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+		<symbol id="i-dl" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+		<symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol>
+		<symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+	</svg>
+
+	<!-- Top Header -->
+	<header class="app-header">
+		<div class="header-inner">
+			<div class="brand">
+				<svg class="brand-logo" width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0ea5e9" fill-opacity="0.15" stroke="#38bdf8" stroke-width="1.5"/><path d="M5 17h4l3-7 4 12 3-7 3 2h5" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+				<div>
+					<div class="brand-name">FLOWLINK <span>HMI</span></div>
+					<div class="brand-sub">FT-100 &bull; <span id="hdr_tag">FM-01</span></div>
+				</div>
+			</div>
+
+			<div class="hdr-pills">
+				<span id="hdr_sys_time" class="pill pill-time" title="System / RTC Time">--:--:--</span>
+				<span id="ws_badge" class="pill pill-warn" title="WebSocket Telemetry"><i class="dot"></i>CONNECTING</span>
+				<button type="button" id="badge_rtu" class="pill pill-ok hide-sm clickable" onclick="switchTab('tab_settings', $('btn_nav_settings') && null)" title="Sensor RTU Status">RTU: OK</button>
+				<button type="button" id="badge_mbtcp" class="pill pill-ok hide-sm clickable" onclick="jumpTab('tab_automation')" title="Modbus TCP Port">TCP: 502</button>
+				<button type="button" id="badge_bacnet" class="pill pill-off hide-sm clickable" onclick="jumpTab('tab_automation')" title="BACnet/IP Status">BACnet: OFF</button>
+				<button type="button" id="badge_mqtt" class="pill pill-off hide-sm clickable" onclick="jumpTab('tab_automation')" title="MQTT Status">MQTT: OFF</button>
+				<button type="button" id="hdr_wifi_sta" class="pill pill-info hide-xs clickable" onclick="copyMeterUrl()" title="Click to copy meter URL">AP: 192.168.0.1</button>
+				<button type="button" class="icon-btn" id="themeBtn" onclick="toggleTheme()" aria-label="Toggle theme" title="Switch Light/Dark Theme (T)">
+					<svg class="ico"><use id="themeIcon" href="#i-sun"/></svg>
+				</button>
+			</div>
+		</div>
+	</header>
+
+	<!-- Primary Navigation (Top bar on Desktop, Bottom bar on Mobile) -->
+	<nav class="main-nav" aria-label="Main Navigation">
+		<button class="nav-btn active" data-tab="tab_monitor" onclick="switchTab('tab_monitor', this)">
+			<svg class="ico"><use href="#i-pulse"/></svg>
+			<span>Live</span>
+		</button>
+		<button class="nav-btn" data-tab="tab_reports" onclick="switchTab('tab_reports', this)">
+			<svg class="ico"><use href="#i-chart"/></svg>
+			<span>Reports</span>
+		</button>
+		<button class="nav-btn" data-tab="tab_automation" onclick="switchTab('tab_automation', this)">
+			<svg class="ico"><use href="#i-bolt"/></svg>
+			<span>Control</span>
+		</button>
+		<button class="nav-btn" id="btn_nav_settings" data-tab="tab_settings" onclick="requestSettingsTab(this)">
+			<svg class="ico"><use href="#i-gear"/></svg>
+			<span>Settings</span>
+		</button>
+	</nav>
+
+	<div class="container">
+		<!-- ==================== 1. LIVE MONITOR ==================== -->
+		<main id="tab_monitor" class="tab-content active-tab">
+			<div id="fault_banner" class="alert-banner" style="display:none"></div>
+
+			<!-- Quick Heads-Up Strip (Always visible on mobile & desktop) -->
+			<div class="status-strip">
+				<div class="strip-item">
+					<small>MODE</small>
+					<strong id="hdr_mode">Continuous Totalizer</strong>
+				</div>
+				<div class="strip-item">
+					<small>DISPLAY UNIT</small>
+					<select id="disp_unit_select" onchange="setDisplayUnit(this.value)" style="padding:2px 6px;font-size:12px;border-radius:6px;">
+						<option value="native">Meter Native</option>
+						<option value="0">M³ / M³·HR</option>
+						<option value="1">Liters / LPS</option>
+						<option value="2">Liters / LPM</option>
+						<option value="3">Liters / LPH</option>
+						<option value="4">Gallons (US) / GPM</option>
+						<option value="5">Gallons (UK) / GPM</option>
+					</select>
+				</div>
+				<div class="strip-item">
+					<small>RELAYS</small>
+					<div class="relay-row" id="hdr_relay_box">
+						<button type="button" id="hdr_r1" class="relay-pill off clickable" onclick="jumpTab('tab_automation')" title="Configure Relay 1">DO1: OFF <small>(45.0)</small></button>
+						<button type="button" id="hdr_r2" class="relay-pill off clickable" onclick="jumpTab('tab_automation')" title="Configure Relay 2">DO2: OFF <small>(80.0)</small></button>
+					</div>
+				</div>
+				<div class="strip-item show-sm-flex">
+					<small>LINK</small>
+					<span id="hud_rtu_sm" class="pill pill-ok">RTU: OK</span>
+					<button type="button" id="hud_net_sm" class="pill pill-info clickable" onclick="copyMeterUrl()">192.168.0.1</button>
+				</div>
+			</div>
+
+			<div class="hero-grid">
+				<!-- Instantaneous Flow Rate -->
+				<section class="card hero-card">
+					<div class="card-head">
+						<span class="card-title"><svg class="ico"><use href="#i-pulse"/></svg> Flow Rate</span>
+						<span class="unit-badge" id="flow_unit_badge">LPM</span>
+					</div>
+					<div class="readout-row">
+						<div class="readout">
+							<span class="big-num" id="val_flow_rate">0.000</span>
+							<span class="unit-sub" id="flow_unit_label">LPM</span>
+						</div>
+						<svg class="spark" viewBox="0 0 120 36" preserveAspectRatio="none" aria-label="60s Flow Trend">
+							<polyline id="flow_spark" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points=""/>
+						</svg>
+					</div>
+					<div class="span-wrap">
+						<div class="span-meta">
+							<span>0</span>
+							<span>Span <strong id="flow_span_pct">0.0%</strong></span>
+							<span id="flow_span_max">100.0</span>
+						</div>
+						<div class="progress-track"><div id="flow_span_bar" class="progress-fill"></div></div>
+					</div>
+				</section>
+
+				<!-- Cumulative Totalizer -->
+				<section class="card hero-card">
+					<div class="card-head">
+						<span class="card-title">Cumulative Totalizer</span>
+						<span class="unit-badge accent" id="total_unit_badge">Liters</span>
+					</div>
+					<div class="readout">
+						<span class="big-num odo" id="val_total_flow">000000.000</span>
+						<span class="unit-sub" id="total_unit_label">Liters</span>
+					</div>
+					<div id="batch_progress_box" class="span-wrap" style="display:none">
+						<div class="span-meta">
+							<span>Batch Volume</span>
+							<strong id="val_batch">0.000</strong>
+							<button type="button" class="btn btn-xs btn-outline" onclick="sendModeCmd(2)">Reset Batch</button>
+						</div>
+						<div class="progress-track"><div id="batch_span_bar" class="progress-fill accent"></div></div>
+					</div>
+					<div id="mode_status_box" class="span-wrap" style="display:none">
+						<div class="span-meta">
+							<span id="mode_status_text">Mode Active</span>
+							<button type="button" id="btn_reset_pulse" class="btn btn-xs btn-outline" style="display:none" onclick="sendModeCmd(3)">Reset Pulse</button>
+						</div>
+					</div>
+					<div class="card-actions quick-actions">
+						<button type="button" class="btn btn-sm btn-outline" onclick="jumpTab('tab_reports')">
+							<svg class="ico"><use href="#i-chart"/></svg> Trend &amp; CSV
+						</button>
+						<button type="button" class="btn btn-sm btn-outline" onclick="jumpTab('tab_automation')">
+							<svg class="ico"><use href="#i-bolt"/></svg> Relays
+						</button>
+						<button type="button" class="btn btn-sm btn-warn" onclick="promptResetTotalizer()">
+							<svg class="ico"><use href="#i-reset"/></svg> Reset
+						</button>
+					</div>
+				</section>
+			</div>
+
+			<!-- Quick Telemetry Summary -->
+			<div class="mini-stats">
+				<div class="mini-stat"><small>K-Factor</small><strong id="val_scale_factor">1.000</strong></div>
+				<div class="mini-stat"><small>DO1 Setpoint</small><strong id="val_relay1_sp">45.000</strong></div>
+				<div class="mini-stat"><small>DO2 Setpoint</small><strong id="val_relay2_sp">80.000</strong></div>
+				<div class="mini-stat"><small>Uptime</small><strong id="val_uptime">00:00:00</strong></div>
+			</div>
+
+			<!-- Fleet Discovery (All Meters on Same Wi-Fi) -->
+			<section class="card" style="margin-top:16px">
+				<div class="card-head">
+					<span class="card-title">All Meters on Wi-Fi (UDP Fleet)</span>
+					<span class="unit-badge" id="fleet_count">0</span>
+				</div>
+				<div class="table-wrap">
+					<table class="data-table">
+						<thead><tr><th>Meter</th><th>IP</th><th>Flow Rate</th><th>Totalizer</th><th>Relays</th><th>Status</th></tr></thead>
+						<tbody id="fleet_tbody"><tr><td colspan="6" style="text-align:center;opacity:.6">Scanning LAN (UDP 5555)...</td></tr></tbody>
+					</table>
+				</div>
+			</section>
+		</main>
+
+		<!-- ==================== 2. REPORTS & TRENDS ==================== -->
+		<section id="tab_reports" class="tab-content">
+			<div class="card">
+				<div class="card-head wrap">
+					<span class="card-title"><svg class="ico"><use href="#i-chart"/></svg> Live Process Trend</span>
+					<div class="btn-group-row">
+						<button type="button" class="btn btn-sm btn-outline" id="chartPauseBtn" onclick="toggleChartPause()">Pause</button>
+						<div class="seg" id="chartSeriesToggle">
+							<button type="button" class="seg-btn active" data-series="both" onclick="setChartSeries('both')">Dual</button>
+							<button type="button" class="seg-btn" data-series="flow" onclick="setChartSeries('flow')">Flow</button>
+							<button type="button" class="seg-btn" data-series="total" onclick="setChartSeries('total')">Total</button>
+						</div>
+						<div class="seg" id="chartTimeDiv">
+							<button type="button" class="seg-btn active" onclick="setChartWindow('1m', this)">1m</button>
+							<button type="button" class="seg-btn" onclick="setChartWindow('5m', this)">5m</button>
+							<button type="button" class="seg-btn" onclick="setChartWindow('15m', this)">15m</button>
+							<button type="button" class="seg-btn" onclick="setChartWindow('all', this)">All</button>
+						</div>
+					</div>
+				</div>
+
+				<div class="chart-box">
+					<canvas id="dualTrendCanvas"></canvas>
+					<div id="chartTooltip" class="chart-tip" style="display:none"></div>
+				</div>
+
+				<div class="mini-stats">
+					<div class="mini-stat"><small>Peak (<span id="kpi_flow_unit">LPM</span>)</small><strong id="kpi_peak_flow">0.000</strong></div>
+					<div class="mini-stat"><small>Average</small><strong id="kpi_avg_flow">0.000</strong></div>
+					<div class="mini-stat"><small>Minimum</small><strong id="kpi_min_flow">0.000</strong></div>
+					<div class="mini-stat"><small>Net &Delta;V (<span id="kpi_tot_unit">L</span>)</small><strong id="kpi_volume_delta">0.000</strong></div>
+				</div>
+			</div>
+
+			<div class="card">
+				<div class="card-head wrap">
+					<span class="card-title">Logged Data &amp; Reports</span>
+					<button type="button" class="btn btn-sm btn-outline" onclick="fetchReportCSV(true)">Refresh</button>
+				</div>
+
+				<!-- Quick Time Presets -->
+				<div class="preset-row">
+					<button type="button" class="chip active" onclick="applyTimePreset('all', this)">All</button>
+					<button type="button" class="chip" onclick="applyTimePreset('15m', this)">15m</button>
+					<button type="button" class="chip" onclick="applyTimePreset('1h', this)">1h</button>
+					<button type="button" class="chip" onclick="applyTimePreset('today', this)">Today</button>
+					<button type="button" class="chip" onclick="applyTimePreset('24h', this)">24h</button>
+				</div>
+
+				<!-- Collapsible Custom Range & Columns -->
+				<details class="collapse-box">
+					<summary>Custom Date Range &amp; Export Columns</summary>
+					<div class="grid-2" style="margin-top:10px">
+						<div class="field"><label for="filter_from">From</label><input type="datetime-local" id="filter_from"></div>
+						<div class="field"><label for="filter_to">To</label><input type="datetime-local" id="filter_to"></div>
+					</div>
+					<div class="check-grid" style="margin-top:10px">
+						<label><input type="checkbox" id="col_ts" checked> Timestamp</label>
+						<label><input type="checkbox" id="col_flow" checked> Flow Rate</label>
+						<label><input type="checkbox" id="col_tot" checked> Totalizer</label>
+						<label><input type="checkbox" id="col_mode" checked> Mode</label>
+						<label><input type="checkbox" id="col_relays" checked> Relays</label>
+						<label><input type="checkbox" id="col_event" checked> Events</label>
+					</div>
+				</details>
+
+				<div class="action-bar">
+					<button type="button" class="btn btn-primary" onclick="downloadFilteredCSV()">
+						<svg class="ico"><use href="#i-dl"/></svg> Export CSV
+					</button>
+					<button type="button" class="btn btn-outline" onclick="printOfficialReport()">
+						<svg class="ico"><use href="#i-print"/></svg> Print / PDF
+					</button>
+					<button type="button" class="btn btn-danger-outline" onclick="promptClearLogs()">Clear Logs</button>
+				</div>
+
+				<div class="table-wrap">
+					<table class="data-table">
+						<thead>
+							<tr>
+								<th>Time</th>
+								<th>Flow</th>
+								<th>Total</th>
+								<th>Mode</th>
+								<th>DO1</th>
+								<th>DO2</th>
+								<th>Event</th>
+							</tr>
+						</thead>
+						<tbody id="logsTableBody">
+							<tr><td colspan="7" class="muted center">Open Reports to load flash logs...</td></tr>
+						</tbody>
+					</table>
+				</div>
+			</div>
+		</section>
+
+		<!-- ==================== 3. AUTOMATION & SCADA ==================== -->
+		<section id="tab_automation" class="tab-content">
+			<div class="cards-grid">
+				<!-- Relays -->
+				<form class="card" id="form_relays" onsubmit="saveRelayAutomation(event)">
+					<div class="card-head">
+						<span class="card-title"><svg class="ico"><use href="#i-bolt"/></svg> Relay Outputs (DO1 &amp; DO2)</span>
+						<span class="badge">HARDWARE</span>
+					</div>
+					<div class="sub-block">
+						<div class="sub-head"><strong>Relay 1 (DO1)</strong><span id="auto_r1_pill" class="relay-pill off">OFF</span></div>
+						<div class="field">
+							<label>Override</label>
+							<div class="seg full-seg" id="ovr_r1_seg">
+								<button type="button" class="seg-btn active" data-val="-1" onclick="setRelayOverride(1,-1)">Auto</button>
+								<button type="button" class="seg-btn" data-val="1" onclick="setRelayOverride(1,1)">Force ON</button>
+								<button type="button" class="seg-btn" data-val="0" onclick="setRelayOverride(1,0)">Force OFF</button>
+							</div>
+						</div>
+						<div class="field">
+							<label for="cfg_r1_mode">Mode</label>
+							<select id="cfg_r1_mode" oninput="markDirty('relays')">
+								<option value="0">0 — Batch Dosing / Cut-Off</option>
+								<option value="1">1 — High Flow Alarm</option>
+								<option value="2">2 — Low Flow Alarm</option>
+								<option value="3">3 — Scaled Pulse (1 P/L)</option>
+							</select>
+						</div>
+						<div class="field">
+							<label for="cfg_r1_sp">Setpoint Limit</label>
+							<input type="number" step="0.001" id="cfg_r1_sp" value="45.000" required oninput="markDirty('relays')">
+						</div>
+					</div>
+					<div class="sub-block">
+						<div class="sub-head"><strong>Relay 2 (DO2)</strong><span id="auto_r2_pill" class="relay-pill off">OFF</span></div>
+						<div class="field">
+							<label>Override</label>
+							<div class="seg full-seg" id="ovr_r2_seg">
+								<button type="button" class="seg-btn active" data-val="-1" onclick="setRelayOverride(2,-1)">Auto</button>
+								<button type="button" class="seg-btn" data-val="1" onclick="setRelayOverride(2,1)">Force ON</button>
+								<button type="button" class="seg-btn" data-val="0" onclick="setRelayOverride(2,0)">Force OFF</button>
+							</div>
+						</div>
+						<div class="field">
+							<label for="cfg_r2_mode">Mode</label>
+							<select id="cfg_r2_mode" oninput="markDirty('relays')">
+								<option value="0">0 — High Flow Trip Alarm</option>
+								<option value="1">1 — Low Flow Trip Alarm</option>
+								<option value="2">2 — Batch Pre-Close Valve</option>
+							</select>
+						</div>
+						<div class="field">
+							<label for="cfg_r2_sp">Setpoint Limit</label>
+							<input type="number" step="0.001" id="cfg_r2_sp" value="80.000" required oninput="markDirty('relays')">
+						</div>
+					</div>
+					<button type="submit" class="btn btn-primary full">Save Relay Settings</button>
+					<div id="relay_save_status" class="msg"></div>
+				</form>
+
+				<!-- Modbus TCP -->
+				<form class="card" id="form_modbus_tcp" onsubmit="saveModbusTcpConfig(event)">
+					<div class="card-head">
+						<span class="card-title">Modbus TCP (SCADA)</span>
+						<label class="switch"><input type="checkbox" id="cfg_mbtcp_en" checked><span></span></label>
+					</div>
+					<div class="grid-2">
+						<div class="field">
+							<label for="cfg_mbtcp_port">TCP Port</label>
+							<input type="number" id="cfg_mbtcp_port" value="502" min="1" max="65535" required>
+						</div>
+						<div class="field">
+							<label for="cfg_mbtcp_uid">Unit ID</label>
+							<input type="number" id="cfg_mbtcp_uid" value="1" min="1" max="247" required>
+						</div>
+					</div>
+					<button type="submit" class="btn btn-primary full">Save Modbus TCP</button>
+					<div id="mbtcp_save_status" class="msg"></div>
+
+					<details class="collapse-box">
+						<summary>SCADA Register Map (40001–40023)</summary>
+						<table class="dense-table">
+							<tr><th>Reg</th><th>Parameter</th><th>Type</th></tr>
+							<tr><td>40001–3</td><td>Totalizer</td><td>UINT32+DEC</td></tr>
+							<tr><td>40004</td><td>Totalizer Unit</td><td>UINT16 (0:M3,1:L,2:Gal)</td></tr>
+							<tr><td>40005–7</td><td>Flow Rate</td><td>UINT32+DEC</td></tr>
+							<tr><td>40008</td><td>Flow Unit</td><td>UINT16 (0..5)</td></tr>
+							<tr><td>40009–11</td><td>K-Factor</td><td>UINT8+FRAC</td></tr>
+							<tr><td>40012</td><td>Op Mode</td><td>UINT16 (0..3)</td></tr>
+							<tr><td>40016–21</td><td>Relay Setpoints</td><td>UINT32+DEC</td></tr>
+							<tr><td>40022–23</td><td>Relay Status</td><td>BOOL (0/1)</td></tr>
+						</table>
+					</details>
+				</form>
+
+				<!-- MQTT Cloud -->
+				<form class="card" id="form_mqtt" onsubmit="saveMqttConfig(event)">
+					<div class="card-head">
+						<span class="card-title">Cloud Telemetry (MQTT)</span>
+						<label class="switch"><input type="checkbox" id="mqtt_enabled" onchange="toggleEl('mqtt_fields', this.checked)"><span></span></label>
+					</div>
+					<div id="mqtt_fields" style="display:none">
+						<div class="grid-2">
+							<div class="field"><label for="mqtt_broker">Broker URI</label><input type="text" id="mqtt_broker" placeholder="mqtt://broker.hivemq.com"></div>
+							<div class="field"><label for="mqtt_port">Port</label><input type="number" id="mqtt_port" value="1883"></div>
+						</div>
+						<div class="grid-2">
+							<div class="field"><label for="mqtt_user">Username</label><input type="text" id="mqtt_user"></div>
+							<div class="field"><label for="mqtt_pass">Password</label><input type="password" id="mqtt_pass"></div>
+						</div>
+						<div class="field"><label for="mqtt_topic">Publish Topic</label><input type="text" id="mqtt_topic" value="flowmeter/data"></div>
+						<div class="sub-block">
+							<div class="sub-head"><strong>Sparkplug B (Protobuf)</strong><label class="switch"><input type="checkbox" id="sp_enabled" onchange="toggleEl('sp_fields', this.checked)"><span></span></label></div>
+							<div id="sp_fields" style="display:none">
+								<div class="grid-2">
+									<div class="field"><label for="sp_group">Group ID</label><input type="text" id="sp_group" value="Plant-A"></div>
+									<div class="field"><label for="sp_node">Edge Node ID</label><input type="text" id="sp_node" value="FT100-FM01"></div>
+								</div>
+							</div>
+						</div>
+					</div>
+					<button type="submit" class="btn btn-primary full">Save MQTT Config</button>
+					<div id="mqtt_status" class="msg"></div>
+				</form>
+
+				<!-- BACnet/IP (UDP 47808) -->
+				<form class="card" id="form_bacnet" onsubmit="saveBacnetConfig(event)">
+					<div class="card-head">
+						<span class="card-title">BACnet/IP (BMS UDP)</span>
+						<label class="switch"><input type="checkbox" id="cfg_bac_en"><span></span></label>
+					</div>
+					<div class="grid-2">
+						<div class="field"><label for="cfg_bac_port">UDP Port</label><input type="number" id="cfg_bac_port" value="47808" min="1" max="65535" required></div>
+						<div class="field"><label for="cfg_bac_dev">Device ID</label><input type="number" id="cfg_bac_dev" value="10001" min="1" max="4194302" required></div>
+					</div>
+					<button type="submit" class="btn btn-primary full">Save BACnet/IP</button>
+					<div id="bac_save_status" class="msg"></div>
+					<details class="collapse-box">
+						<summary>BACnet Object Map (Who-Is / ReadProperty)</summary>
+						<table class="dense-table">
+							<tr><th>Object</th><th>Name</th><th>Type</th></tr>
+							<tr><td>Device:10001</td><td>FT100_Flowmeter</td><td>Device (8)</td></tr>
+							<tr><td>AI:0</td><td>Flow_Rate</td><td>Analog Input</td></tr>
+							<tr><td>AI:1</td><td>Total_Flow</td><td>Analog Input</td></tr>
+							<tr><td>BI:0 / BI:1</td><td>Relay_1 / Relay_2</td><td>Binary Input</td></tr>
+							<tr><td>BI:2</td><td>RTU_Healthy</td><td>Binary Input</td></tr>
+						</table>
+					</details>
+				</form>
+
+				<!-- Shift Reports -->
+				<form class="card" id="form_shift_report" onsubmit="saveShiftReportConfig(event)">
+					<div class="card-head">
+						<span class="card-title">End-of-Shift Webhook</span>
+						<label class="switch"><input type="checkbox" id="shift_en" onchange="toggleEl('shift_fields', this.checked)"><span></span></label>
+					</div>
+					<div id="shift_fields" style="display:none">
+						<div class="field">
+							<label for="shift_mode">Schedule</label>
+							<select id="shift_mode">
+								<option value="0">3 Shifts (06:00, 14:00, 22:00)</option>
+								<option value="1">2 Shifts (08:00, 20:00)</option>
+								<option value="2">Daily (00:00 Midnight)</option>
+							</select>
+						</div>
+						<div class="field">
+							<label for="shift_webhook_url">Webhook URL</label>
+							<input type="url" id="shift_webhook_url" placeholder="https://...">
+						</div>
+					</div>
+					<div class="sub-block">
+						<div class="sub-head"><small class="muted">ACTIVE SHIFT</small><span id="shift_badge_name" class="badge">--</span></div>
+						<div class="grid-2 compact-kv">
+							<div><small>Volume:</small> <strong id="shift_val_vol">0.000</strong></div>
+							<div><small>Avg:</small> <strong id="shift_val_avg">0.000</strong></div>
+							<div><small>Peak:</small> <strong id="shift_val_peak">0.000</strong></div>
+							<div><small>Trips:</small> <strong id="shift_val_trips">R1: 0 | R2: 0</strong></div>
+						</div>
+					</div>
+					<div class="btn-row">
+						<button type="submit" class="btn btn-primary">Save</button>
+						<button type="button" class="btn btn-outline" onclick="sendTestShiftReport()">Send Test</button>
+					</div>
+					<div id="shift_save_status" class="msg"></div>
+				</form>
+			</div>
+		</section>
+
+		<!-- ==================== 4. SETTINGS & OTA ==================== -->
+		<section id="tab_settings" class="tab-content">
+			<div class="cards-grid">
+				<!-- Meter Calibration -->
+				<form class="card" id="form_meter_settings" onsubmit="saveMeterSettings(event)">
+					<div class="card-head">
+						<span class="card-title"><svg class="ico"><use href="#i-gear"/></svg> Meter Calibration</span>
+						<span class="badge">FT-100</span>
+					</div>
+					<div class="grid-2">
+						<div class="field">
+							<label for="cfg_flow_unit">Flow Unit</label>
+							<select id="cfg_flow_unit" oninput="markDirty('meter')">
+								<option value="2" selected>LPM</option>
+								<option value="0">M³/HR</option>
+								<option value="1">LPS</option>
+								<option value="3">LPH</option>
+								<option value="4">GPM (US)</option>
+								<option value="5">GPM (UK)</option>
+							</select>
+						</div>
+						<div class="field">
+							<label for="cfg_total_unit">Totalizer Unit</label>
+							<select id="cfg_total_unit" oninput="markDirty('meter')">
+								<option value="1" selected>Liters</option>
+								<option value="0">M³</option>
+								<option value="2">Gallons</option>
+							</select>
+						</div>
+					</div>
+					<div class="field">
+						<label for="cfg_op_mode">Operating Mode</label>
+						<select id="cfg_op_mode" oninput="markDirty('meter')">
+							<option value="0" selected>0 — Continuous Totalizer</option>
+							<option value="1">1 — Batch Dispenser / Dosing</option>
+							<option value="2">2 — Scaled Pulse Output</option>
+							<option value="3">3 — Flow Rate Switch</option>
+						</select>
+					</div>
+					<div class="field">
+						<label for="cfg_scale_factor">K-Factor / Scale</label>
+						<input type="number" step="0.001" id="cfg_scale_factor" value="1.000" min="0.001" max="9999" required oninput="markDirty('meter')">
+					</div>
+					<button type="submit" class="btn btn-primary full">Apply to Meter</button>
+					<div id="meter_save_status" class="msg"></div>
+				</form>
+
+				<!-- Sensor Bus & Log Interval -->
+				<form class="card" id="form_modbus_rtu" onsubmit="saveModbusRtu(event)">
+					<div class="card-head">
+						<span class="card-title">Sensor Bus &amp; Logging</span>
+						<span class="badge">RS485</span>
+					</div>
+					<div class="grid-2">
+						<div class="field">
+							<label for="cfg_mb_baud">Baud Rate (8-N-2)</label>
+							<select id="cfg_mb_baud">
+								<option value="4800">4800</option>
+								<option value="9600" selected>9600 (Default)</option>
+								<option value="19200">19200</option>
+								<option value="38400">38400</option>
+								<option value="57600">57600</option>
+								<option value="115200">115200</option>
+							</select>
+						</div>
+						<div class="field">
+							<label for="cfg_mb_slave">Slave ID (1–247)</label>
+							<input type="number" id="cfg_mb_slave" value="1" min="1" max="247" required>
+						</div>
+					</div>
+					<div class="field">
+						<label for="cfg_log_interval">Flash Log Interval</label>
+						<select id="cfg_log_interval">
+							<option value="1">1 Second</option>
+							<option value="10">10 Seconds</option>
+							<option value="60" selected>1 Minute</option>
+							<option value="3600">1 Hour</option>
+							<option value="86400">1 Day</option>
+						</select>
+					</div>
+					<button type="submit" class="btn btn-primary full">Save Bus &amp; Interval</button>
+					<div id="bus_save_status" class="msg"></div>
+				</form>
+
+				<!-- Dual Wi-Fi -->
+				<div class="card">
+					<div class="card-head">
+						<span class="card-title">Wi-Fi (Router + Hotspot)</span>
+						<span class="badge">DUAL</span>
+					</div>
+					<div class="info-banner">
+						SoftAP: <strong id="val_ap_ssid">FLOWLINK_AP</strong> &bull; <code>192.168.0.1</code>
+					</div>
+					<form id="form_wifi" onsubmit="connectWifiStation(event)">
+						<div class="grid-2">
+							<div class="field">
+								<label for="cfg_wifi_ssid">Router SSID</label>
+								<div class="input-with-btn">
+									<input type="text" id="cfg_wifi_ssid" placeholder="Network name" required>
+									<button type="button" class="btn btn-outline btn-scan" id="btn_wifi_scan" onclick="scanWifiNetworks()">Scan</button>
+								</div>
+							</div>
+							<div class="field"><label for="cfg_wifi_pwd">Password</label><input type="password" id="cfg_wifi_pwd" placeholder="Wi-Fi password"></div>
+						</div>
+						<div id="wifi_scan_list" class="scan-list" style="display:none"></div>
+						<div class="btn-row">
+							<button type="submit" class="btn btn-primary">Connect</button>
+							<button type="button" class="btn btn-danger-outline" onclick="disconnectWifi()">Disconnect</button>
+						</div>
+						<div id="wifi_status_msg" class="msg"></div>
+					</form>
+
+					<details class="collapse-box" style="margin-top:12px">
+						<summary>Change Device Hotspot (SoftAP) Credentials</summary>
+						<form id="form_ap_creds" onsubmit="saveApCredentials(event)" style="margin-top:10px">
+							<div class="grid-2">
+								<div class="field"><label for="cfg_ap_ssid_input">AP SSID</label><input type="text" id="cfg_ap_ssid_input" required maxlength="31"></div>
+								<div class="field"><label for="cfg_ap_pwd_input">AP Password</label><input type="password" id="cfg_ap_pwd_input" placeholder="Min 8 chars" minlength="8" maxlength="63"></div>
+							</div>
+							<button type="submit" class="btn btn-warn full">Save &amp; Restart AP</button>
+							<div id="ap_creds_status" class="msg"></div>
+						</form>
+					</details>
+				</div>
+
+				<!-- Security & Firmware OTA -->
+				<div class="card">
+					<div class="card-head">
+						<span class="card-title"><svg class="ico"><use href="#i-lock"/></svg> Security &amp; Firmware</span>
+						<button type="button" class="btn btn-sm btn-outline" onclick="lockSettingsSession()">Lock</button>
+					</div>
+					<form id="form_change_pwd" onsubmit="changeAdminPassword(event)">
+						<div class="field"><label for="sec_current_pwd">Current Password</label><input type="password" id="sec_current_pwd" required></div>
+						<div class="grid-2">
+							<div class="field"><label for="sec_new_pwd">New Password</label><input type="password" id="sec_new_pwd" minlength="4" required></div>
+							<div class="field"><label for="sec_confirm_pwd">Confirm</label><input type="password" id="sec_confirm_pwd" minlength="4" required></div>
+						</div>
+						<button type="submit" class="btn btn-primary full">Update Password</button>
+						<div id="pwd_change_status" class="msg"></div>
+					</form>
+
+					<div class="ota-box">
+						<div class="sub-head"><strong>Firmware Update (OTA)</strong><span id="ota_file_label" class="muted">Select .bin</span></div>
+						<div class="btn-row">
+							<label class="btn btn-outline" for="ota_file_input">Choose .bin</label>
+							<button type="button" class="btn btn-outline" onclick="exportConfigBackup()">Backup Config</button>
+						</div>
+						<input type="file" id="ota_file_input" accept=".bin" hidden onchange="handleOtaFileSelect()">
+						<div id="ota_progress_wrap" style="display:none;margin-top:10px">
+							<div class="progress-track"><div id="ota_progress_bar" class="progress-fill"></div></div>
+							<small id="ota_status_text" class="center" style="display:block;margin-top:6px">Uploading...</small>
+						</div>
+					</div>
+				</div>
+			</div>
+		</section>
+	</div>
+
+	<footer class="app-footer">Industrial Flow Transmitter Web HMI &bull; Interactive UI Demo (Simulated Telemetry)</footer>
+
+	<!-- Printable Official Report (Populated dynamically on print) -->
+	<section id="printableReportSheet" class="printable-sheet"></section>
+
+	<!-- Generic Confirm Modal (Reset Totalizer / Clear Logs) -->
+	<div id="confirmModal" class="modal" style="display:none" role="dialog" aria-modal="true">
+		<div class="modal-card">
+			<h3 id="confirmTitle">Confirm Action</h3>
+			<p id="confirmBody"></p>
+			<div class="btn-row">
+				<button type="button" class="btn btn-outline" onclick="closeConfirmModal()">Cancel</button>
+				<button type="button" class="btn btn-danger" id="confirmOkBtn">Confirm</button>
+			</div>
+		</div>
+	</div>
+
+	<!-- Settings Auth Modal -->
+	<div id="settingsAuthModal" class="modal" style="display:none" role="dialog" aria-modal="true">
+		<div class="modal-card">
+			<h3><svg class="ico"><use href="#i-lock"/></svg> Admin Unlock</h3>
+			<p class="muted">Enter admin password to access device settings.</p>
+			<form onsubmit="verifySettingsPassword(event)">
+				<div class="field">
+					<input type="password" id="admin_auth_pwd" placeholder="Password (default: admin123)" required>
+				</div>
+				<div id="auth_error_msg" class="msg"></div>
+				<div class="btn-row">
+					<button type="button" class="btn btn-outline" onclick="closeSettingsAuthModal()">Cancel</button>
+					<button type="submit" class="btn btn-primary">Unlock</button>
+				</div>
+			</form>
+		</div>
+	</div>
+
+	<!-- Non-blocking Toast -->
+	<div id="toast" class="toast" aria-live="polite"></div>
+
+	<script src="demo-mock.js?v=1" defer></script>
+	<script src="app.js?v=6" defer></script>
+</body>
+</html>
